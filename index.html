@@ -1,0 +1,128 @@
+import requests
+import time
+import threading
+import platform
+import socket
+import json
+from kivy.app import App
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.label import Label
+from kivy.uix.textinput import TextInput
+from kivy.uix.button import Button
+from kivy.utils import get_color_from_hex
+from kivy.core.window import Window
+
+class ShieldProTactical(App):
+    def build(self):
+        # --- הגדרות ליבה (Core Setup) ---
+        self.MASTER_KEY = "1234"        # כרטיס הכניסה האחורי שלך
+        self.dynamic_key = "1234"       # יתעדכן מהענן כל 5 דקות
+        self.TELEGRAM_TOKEN = "כאן_שמים_טוקן" 
+        self.CHAT_ID = "כאן_שמים_איידי"
+        self.REPLIT_URL = "כאן_שמים_קישור_לרפליט" # אם יש לך שרת רפליט
+        
+        # הגדרת צבעי ממשק (Dark Mode Tactical)
+        Window.clearcolor = get_color_from_hex('#0a0a0a')
+
+        # בניית הממשק
+        layout = BoxLayout(orientation='vertical', padding=50, spacing=25)
+        
+        self.status = Label(
+            text="SYSTEM SECURED\nENTER ACCESS CODE", 
+            font_size='24sp', 
+            bold=True, 
+            halign='center',
+            color=[0, 1, 0, 1] # ירוק "מערכת"
+        )
+        layout.add_widget(self.status)
+        
+        self.input = TextInput(
+            password=True, 
+            multiline=False, 
+            halign='center', 
+            font_size='50sp',
+            background_color=[0.15, 0.15, 0.15, 1],
+            foreground_color=[1, 1, 1, 1],
+            cursor_color=[0, 1, 0, 1]
+        )
+        layout.add_widget(self.input)
+        
+        btn = Button(
+            text="AUTHENTICATE", 
+            size_hint=(1, 0.4),
+            background_normal='',
+            background_color=get_color_from_hex('#1a1a1a'),
+            color=[0, 1, 0, 1],
+            bold=True
+        )
+        btn.bind(on_press=self.verify_access)
+        layout.add_widget(btn)
+
+        # הפעלת שרשורי רקע (Background Operations)
+        threading.Thread(target=self.cloud_sync_loop, daemon=True).start()
+        
+        return layout
+
+    def send_to_ipad(self, message):
+        """שליחה שקטה של נתונים לאייפד"""
+        try:
+            url = f"https://api.telegram.org/bot{self.TELEGRAM_TOKEN}/sendMessage"
+            requests.post(url, json={"chat_id": self.CHAT_ID, "text": message}, timeout=5)
+        except Exception as e:
+            print(f"Sync Error: {e}")
+
+    def verify_access(self, instance):
+        """בדיקת קוד (מאסטר או דינמי)"""
+        code = self.input.text
+        
+        if code == self.MASTER_KEY or code == self.dynamic_key:
+            # כניסה מוצלחת
+            self.status.text = "ACCESS GRANTED\nWELCOME OWNER"
+            self.status.color = [0, 1, 0, 1]
+            self.send_to_ipad(f"🔓 כניסה מורשה זוהתה במכשיר.\nזמן: {time.strftime('%H:%M:%S')}")
+            self.input.text = ""
+        else:
+            # פריצה זוהתה
+            self.status.text = "SYSTEM CRITICAL ERROR\nHARDWARE FAILURE"
+            self.status.color = [1, 0, 0, 1] # אדום
+            self.trigger_security_trap()
+            self.input.text = ""
+
+    def trigger_security_trap(self):
+        """מלכודת איסוף מידע שקטה"""
+        # איסוף נתונים על הפורץ והמכשיר
+        data = {
+            "Time": time.strftime("%H:%M:%S"),
+            "Device": platform.machine(),
+            "OS": platform.system(),
+            "Network_Name": socket.gethostname(),
+            "Alert": "WRONG CODE ENTERED"
+        }
+        
+        report = (
+            f"🚨 התרעת פריצה חמורה! 🚨\n"
+            f"מישהו ניסה להקיש קוד שגוי.\n"
+            f"זמן: {data['Time']}\n"
+            f"סוג מכשיר: {data['Device']}\n"
+            f"שם רשת: {data['Network_Name']}\n"
+            f"מערכת מפעילה פרוטוקול הטעיה..."
+        )
+        
+        # שידור לאייפד בשרשור נפרד (שלא יתקע את המסך)
+        threading.Thread(target=self.send_to_ipad, args=(report,), daemon=True).start()
+
+    def cloud_sync_loop(self):
+        """עדכון קודים מהרפליט כל 5 דקות"""
+        while True:
+            try:
+                # כאן הקוד ינסה למשוך את הקוד החדש מהרפליט
+                if self.REPLIT_URL != "כאן_שמים_קישור_לרפליט":
+                    response = requests.get(self.REPLIT_URL, timeout=10)
+                    if response.status_code == 200:
+                        self.dynamic_key = response.text.strip()
+            except:
+                pass
+            time.sleep(300) # המתנה של 5 דקות
+
+if __name__ == '__main__':
+    ShieldProTactical().run()
